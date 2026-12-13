@@ -63,9 +63,14 @@ ignore = [
 [lint.pydocstyle]
 convention = "numpy"
 
+[lint.flake8-type-checking]
+# Pydantic evaluates field annotations at runtime, so their imports must stay real imports.
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
 [lint.per-file-ignores]
 # Allow magic numbers and additional complexity in tests
-"tests/*.py" = ["PLR2004", "PLR0913", "PLR0911", "E501", "D"]
+"tests/**/*.py" = ["PLR2004", "PLR0913", "PLR0911", "E501", "D"]
 # Docstring rules apply to the package only
 "scripts/*.py" = ["D"]
+"benchmarks/*.py" = ["D"]
 "docs/*.py" = ["D"]
