@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "computational-geophysics-template"
+version = "0.1.1"
+description = "Template for computational geophysics applications"
+readme = "README.md"
+authors = [{name = "Arham Zakki Edelo", email = "edelo.arham@gmail.com"}]
+license-files = ["LICENSE"]
+keywords = ["Geophysics", "Seismology", "Computational Geophysics", "PostGIS", "Geospatial"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "pandas",
+    "xarray",
+    "matplotlib",
+    "pyproj",
+    "shapely",
+    "geopandas",
+    "tqdm",
+    "pydantic>=2.14.4",
+]
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Intended Audience :: Science/Research",
+    "Development Status :: 3 - Alpha",
+    "Natural Language :: English"
+]
+
+[project.optional-dependencies]
+db = ["sqlalchemy", "geoalchemy2", "psycopg[binary]"]
+seismic = ["obspy", "segyio"]
+raster = ["rasterio", "rioxarray"]
+viz = ["plotly", "cartopy"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "jupyterlab",
+    "ipykernel",
+    {include-group = "docs"},
+]
+docs = [
+    "furo>=2025.12.19",
+    "myst-parser>=5.2.0",
+    "sphinx>=9.0.4",
+    "sphinx-autobuild>=2025.8.25",
+    "sphinx-copybutton>=0.5.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/bgjx/computational-geophysics-template"
+Repository = "https://github.com/bgjx/computational-geophysics-template"
+BugTracker = "https://github.com/bgjx/computational-geophysics-template/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geoapp"]
+
+[tool.uv]
+# the devcontainer bind-mounts the project dir over a different filesystem than
+# uv's cache, so hardlinking/reflinking across that boundary isn't reliable
+link-mode = "copy"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src"]
+addopts = "--cov=geoapp --cov-report=term-missing --doctest-modules --ignore=src/geoapp/db"
+markers = [
+    "integration: needs external services such as the local PostGIS database",
+]

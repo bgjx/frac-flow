@@ -1,0 +1,73 @@
+{
+	"name": "computational-geophysics-template",
+	// Starts both the dev container (app) and the local PostGIS database (db).
+	"dockerComposeFile": [
+		"../docker-compose.yml"
+	],
+	"service": "app",
+	"workspaceFolder": "/workspace",
+	"features": {
+		"ghcr.io/devcontainers-extra/features/starship:1": {}
+	},
+	"forwardPorts": [
+		5432,
+		8888
+	],
+	"portsAttributes": {
+		"5432": {
+			"label": "PostGIS"
+		},
+		"8888": {
+			"label": "JupyterLab"
+		}
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-python.python",
+				"ms-python.vscode-pylance",
+				"ms-python.debugpy",
+				"charliermarsh.ruff",
+				"ms-toolsai.jupyter",
+				"tamasfe.even-better-toml",
+				"usernamehw.errorlens",
+				"eamodio.gitlens",
+				"njpwerner.autodocstring",
+				"ms-azuretools.vscode-docker",
+				"nefrob.vscode-just-syntax",
+				"cweijan.vscode-postgresql-client2",
+				"mechatroner.rainbow-csv",
+				"redhat.vscode-yaml",
+				"github.vscode-github-actions"
+			],
+			"settings": {
+				"window.title": "${dirty}${rootName}${separator}${appName}",
+				"python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python",
+				"[python]": {
+					"editor.formatOnSave": true,
+					"editor.codeActionsOnSave": {
+						"source.fixAll": "explicit",
+						"source.organizeImports": "explicit"
+					},
+					"editor.defaultFormatter": "charliermarsh.ruff"
+				},
+				"python.testing.pytestArgs": [
+					"tests"
+				],
+				"python.testing.unittestEnabled": false,
+				"python.testing.pytestEnabled": true,
+				"notebook.formatOnSave.enabled": true,
+				"notebook.codeActionsOnSave": {
+					"notebook.source.fixAll": "explicit",
+					"notebook.source.organizeImports": "explicit"
+				},
+				"files.exclude": {
+					"**/__pycache__": true,
+					"**/.pytest_cache": true,
+					"**/.ruff_cache": true
+				}
+			}
+		}
+	},
+	"postCreateCommand": "bash .devcontainer/postCreateCommand.sh"
+}

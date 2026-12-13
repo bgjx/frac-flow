@@ -1,0 +1,79 @@
+# Temporary and binary files
+*~
+*.py[cod]
+*.so
+*.cfg
+!setup.cfg
+*.orig
+*.log
+*.pot
+__pycache__/
+.cache/
+.*.swp
+.ipynb_checkpoints/
+.DS_Store
+
+# Project files
+.ropeproject
+.project
+.pydevproject
+.settings
+.idea
+.vscode
+tags
+
+# Package files
+*.egg
+*.eggs/
+.installed.cfg
+*.egg-info
+
+# Unittest and coverage
+htmlcov/
+.coverage
+.coverage.*
+.tox
+junit*.xml
+coverage.xml
+.pytest_cache/
+.ruff_cache/
+
+# local env files
+.env
+.env.local
+.env.*.local
+
+# Build and docs folder/files
+build/
+dist/
+sdist/
+docs/api/
+docs/_rst/
+docs/_build/
+site/
+cover/
+MANIFEST
+
+# Per-project virtualenvs
+.venv*/
+.conda*/
+
+# PR review outputs
+.reviews/
+
+# Data, models and results are not versioned: keep the folder skeleton only
+data/**
+!data/**/
+!data/**/.gitkeep
+!data/README.md
+
+models/checkpoints/**
+!models/checkpoints/.gitkeep
+
+results/**
+!results/**/
+!results/**/.gitkeep
+
+# Database dumps
+*.dump
+*.sql.gz
