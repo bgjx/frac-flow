@@ -3,23 +3,27 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "computational-geophysics-template"
-version = "0.1.1"
-description = "Template for computational geophysics applications"
+name = "frac-flow"
+version = "0.1.0"
+description = "Microseismic-constrained, ensemble-based modelling of fractured reservoirs"
 readme = "README.md"
 authors = [{name = "Arham Zakki Edelo", email = "edelo.arham@gmail.com"}]
 license-files = ["LICENSE"]
-keywords = ["Geophysics", "Seismology", "Computational Geophysics", "PostGIS", "Geospatial"]
+keywords = [
+    "Geophysics",
+    "Reservoir Engineering",
+    "Fractured Reservoirs",
+    "Geothermal",
+    "Microseismic",
+    "Uncertainty Quantification",
+    "Finite Volume",
+]
 dependencies = [
     "numpy",
     "scipy",
     "pandas",
     "xarray",
     "matplotlib",
-    "pyproj",
-    "shapely",
-    "geopandas",
-    "tqdm",
     "pydantic>=2.14.4",
 ]
 requires-python = ">=3.11"
@@ -30,22 +34,31 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Hydrology",
+    "Typing :: Typed",
     "Intended Audience :: Science/Research",
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 2 - Pre-Alpha",
     "Natural Language :: English"
 ]
 
 [project.optional-dependencies]
-db = ["sqlalchemy", "geoalchemy2", "psycopg[binary]"]
-seismic = ["obspy", "segyio"]
-raster = ["rasterio", "rioxarray"]
-viz = ["plotly", "cartopy"]
+# Optional capabilities (D-029). The core stays NumPy/SciPy/pandas/xarray/matplotlib/pydantic.
+io = ["h5netcdf"]                      # NetCDF result storage
+geo = ["pyproj", "shapely", "geopandas"]  # real catalogs, CRS transforms
+viz = ["plotly"]                       # interactive figures
+notebook = ["ipywidgets", "plotly"]    # notebook widgets (Phase 6)
+db = ["sqlalchemy", "geoalchemy2", "psycopg[binary]"]  # optional PostGIS (D-020)
 
 [dependency-groups]
 dev = [
     "pytest",
     "pytest-cov",
+    "hypothesis",
     "ruff",
+    "mypy",
+    "pandas-stubs",
+    "scipy-stubs",
+    "pre-commit",
     "jupyterlab",
     "ipykernel",
     {include-group = "docs"},
@@ -59,12 +72,12 @@ docs = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bgjx/computational-geophysics-template"
-Repository = "https://github.com/bgjx/computational-geophysics-template"
-BugTracker = "https://github.com/bgjx/computational-geophysics-template/issues"
+Homepage = "https://github.com/bgjx/frac-flow"
+Repository = "https://github.com/bgjx/frac-flow"
+BugTracker = "https://github.com/bgjx/frac-flow/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/geoapp"]
+packages = ["src/fracflow"]
 
 [tool.uv]
 # the devcontainer bind-mounts the project dir over a different filesystem than
@@ -73,7 +86,33 @@ link-mode = "copy"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
-addopts = "--cov=geoapp --cov-report=term-missing --doctest-modules --ignore=src/geoapp/db"
-markers = [
-    "integration: needs external services such as the local PostGIS database",
+addopts = [
+    "--cov=fracflow",
+    "--cov-report=term-missing",
+    "--doctest-modules",
+    "--ignore=src/fracflow/db",
+    "--import-mode=importlib",
+    "--strict-markers",
 ]
+markers = [
+    "numerical: verification against analytical or independent references",
+    "regression: comparison with stored baselines (detects change, not correctness)",
+    "slow: takes more than a few seconds",
+    "db: needs the local PostGIS database (DATABASE_URL)",
+]
+
+[tool.coverage.run]
+source = ["fracflow"]
+omit = ["src/fracflow/db/*"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/fracflow"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
