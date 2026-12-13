@@ -27,18 +27,35 @@ fix:
 fmt:
     uv run ruff format
 
-# lint + formatting check (what CI runs)
+# static type check with mypy (strict, src/fracflow)
+typecheck:
+    uv run mypy
+
+# lint + formatting + types (what CI runs)
 check:
     uv run ruff check
     uv run ruff format --check
+    uv run mypy
 
 # run tests (pass extra pytest args, e.g. `just test -k smoke`)
 test *args:
     uv run pytest {{args}}
 
-# run tests without the integration ones (no database needed)
+# run tests without the database and slow ones (the default CI selection)
 test-unit *args:
-    uv run pytest -m "not integration" {{args}}
+    uv run pytest -m "not db and not slow" {{args}}
+
+# run only the numerical verification tests
+test-numerical *args:
+    uv run pytest -m numerical {{args}}
+
+# run only the tests that need the PostGIS database
+test-db *args:
+    uv run pytest -m db {{args}}
+
+# install the git pre-commit hooks (optional; mirrors `just check`)
+hooks:
+    uv run pre-commit install
 
 # start JupyterLab on :8888
 lab:
@@ -59,10 +76,6 @@ docs-clean:
 # run a script from scripts/ (e.g. `just run scripts/foo.py --flag`)
 run script *args:
     uv run python {{script}} {{args}}
-
-# rename the template for a new app (e.g. `just init-project my-app my_app`)
-init-project name package:
-    python3 scripts/init_project.py {{name}} {{package}}
 
 # bump the version in pyproject.toml and uv.lock (patch, minor, major; e.g. `just bump minor`)
 bump part="patch":
