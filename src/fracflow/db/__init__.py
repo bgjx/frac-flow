@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import Engine, create_engine
 
-from geoapp.config import database_url
+from fracflow.config import database_url
 
 
 def get_engine(url: str | None = None) -> Engine:
