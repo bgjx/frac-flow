@@ -77,3 +77,5 @@ results/**
 # Database dumps
 *.dump
 *.sql.gz
+.hypothesis/
+.mypy_cache/
