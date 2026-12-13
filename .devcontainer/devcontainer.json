@@ -1,5 +1,5 @@
 {
-	"name": "computational-geophysics-template",
+	"name": "frac-flow",
 	// Starts both the dev container (app) and the local PostGIS database (db).
 	"dockerComposeFile": [
 		"../docker-compose.yml"
