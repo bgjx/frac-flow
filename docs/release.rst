@@ -6,8 +6,11 @@ All notable changes are listed here, newest first. The project follows
 `Keep a Changelog <https://keepachangelog.com>`_. Versions below 1.0.0 are
 pre-release: one minor version per completed roadmap phase.
 
-Unreleased
-----------
+v0.1.1
+------
+
+Documentation-only patch release. It also republishes the documentation site, whose
+first deployment failed because GitHub Pages was not yet enabled.
 
 Changed
 ^^^^^^^
