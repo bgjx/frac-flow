@@ -1,15 +1,18 @@
-computational-geophysics-template
-=================================
+FracFlow
+========
 
-A starting point for computational geophysics applications: seismology,
-microseismic monitoring, seismic processing, potential-field methods, geodesy and
-anything else that mixes numerical methods with geo-referenced data.
+Microseismic-constrained, ensemble-based modelling of fractured reservoirs: a verified
+finite-volume pressure simulator, stochastic fracture networks, and Monte Carlo and
+Latin hypercube ensembles with explicit uncertainty quantification. The first
+application is a synthetic naturally fractured geothermal reservoir.
 
 .. list-table::
    :widths: 25 75
 
    * - **New here?**
      - Read the :doc:`overview` and then follow the :doc:`instruction` page.
+   * - **What are the rules of the model?**
+     - See the :doc:`theory/conventions` and the :doc:`design/specification`.
    * - **Looking for a function?**
      - Browse the :doc:`reference/index`.
    * - **What changed?**
@@ -21,6 +24,13 @@ anything else that mixes numerical methods with geo-referenced data.
 
    overview
    instruction
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Theory and design
+
+   theory/index
+   design/index
 
 .. toctree::
    :maxdepth: 2

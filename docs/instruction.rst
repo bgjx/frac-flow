@@ -1,20 +1,6 @@
 Instructions
 ============
 
-Using the template
-------------------
-
-Create a new repository from the template on GitHub (**Use this template**), clone
-it, then rename the project and the Python package in one step:
-
-.. code-block:: bash
-
-   just init-project my-app my_app
-   uv lock
-
-This replaces ``computational-geophysics-template`` and ``geoapp`` everywhere
-(including these docs) and renames ``src/geoapp`` to ``src/my_app``.
-
 Installation
 ------------
 
@@ -25,17 +11,19 @@ Requires Docker and VS Code with the *Dev Containers* extension.
 
 .. code-block:: bash
 
-   git clone https://github.com/bgjx/computational-geophysics-template.git
-   cd computational-geophysics-template
+   git clone https://github.com/bgjx/frac-flow.git
+   cd frac-flow
    code .
 
 Choose **Reopen in Container**. Every dependency is installed with
-``uv sync --all-extras`` and the PostGIS database starts alongside the container.
+``uv sync --all-extras`` and the optional PostGIS database starts alongside the
+container.
 
 Local with uv
 ^^^^^^^^^^^^^
 
-Requires `uv <https://docs.astral.sh/uv/>`_ and `just <https://just.systems>`_.
+Requires `uv <https://docs.astral.sh/uv/>`_ (Python 3.11 to 3.13) and
+`just <https://just.systems>`_.
 
 .. code-block:: bash
 
@@ -43,7 +31,7 @@ Requires `uv <https://docs.astral.sh/uv/>`_ and `just <https://just.systems>`_.
    cp .env.example .env
 
 Install only the extras you need instead, for example
-``uv sync --extra db --extra seismic``.
+``uv sync --extra io --extra geo``.
 
 Daily workflow
 --------------
@@ -52,44 +40,58 @@ Run ``just`` to list every recipe. The most used:
 
 .. code-block:: bash
 
-   just setup        # uv sync --all-extras
-   just check        # ruff lint + format check (what CI runs)
-   just fmt          # format code
-   just test         # pytest with coverage
-   just docs         # build this documentation
-   just docs-live    # rebuild and reload the docs while editing
-   just lab          # JupyterLab on :8888
+   just setup          # uv sync --all-extras
+   just check          # ruff lint + format check + mypy (what CI runs)
+   just fmt            # format code
+   just test           # pytest with coverage and doctests
+   just test-unit      # skip database and slow tests
+   just test-numerical # numerical verification tests only
+   just docs           # build this documentation
+   just docs-live      # rebuild and reload the docs while editing
+   just lab            # JupyterLab on :8888
+   just hooks          # optional git pre-commit hooks
 
 Using the package
 -----------------
 
-Project paths come from :data:`geoapp.config.PATHS`:
+Convert field units to SI once, at the boundary, and draw reproducible random streams
+from one seed:
 
 .. code-block:: python
 
-   from geoapp.config import PATHS
+   from fracflow.random import spawn_generators
+   from fracflow.units import BAR, MILLIDARCY
 
-   raw_files = sorted(PATHS.data_raw.glob("*.sgy"))
+   permeability = 100 * MILLIDARCY  # m^2
+   initial_pressure = 250 * BAR  # Pa
+   rng_a, rng_b = spawn_generators(20261213, 2)
+
+Project paths for scripts and notebooks come from :data:`fracflow.config.PATHS`:
+
+.. code-block:: python
+
+   from fracflow.config import PATHS
+
+   catalogs = sorted(PATHS.data_raw.glob("*.csv"))
    PATHS.figures.mkdir(parents=True, exist_ok=True)
 
-Local PostGIS database
-----------------------
+Optional PostGIS database
+-------------------------
 
-``docker-compose.yml`` defines a ``db`` service running ``postgis/postgis:17-3.5``.
-Start it with ``just db-up``. The connection string is read from the
-``DATABASE_URL`` environment variable (see :func:`geoapp.config.database_url`):
+The template database is kept for later phases (decision D-020). ``docker-compose.yml``
+defines a ``db`` service running ``postgis/postgis:17-3.5``; start it with
+``just db-up``. The connection string is read from the ``DATABASE_URL`` environment
+variable (see :func:`fracflow.config.database_url`):
 
 .. code-block:: python
 
-   import geopandas as gpd
-
-   from geoapp.db import get_engine
+   from fracflow.db import get_engine
 
    engine = get_engine()
-   stations = gpd.read_postgis("SELECT * FROM geo.station", engine, geom_col="geom")
 
-``db/init/*.sql`` runs once, when the data volume is first created. Edit these
-files for each application and run ``just db-reset`` to apply them.
+``db/init/*.sql`` runs once, when the data volume is first created. Edit these files and
+run ``just db-reset`` to apply them. Tests that need the database carry the ``db`` marker
+and are skipped when ``DATABASE_URL`` is not set.
 
 .. warning::
 
@@ -103,26 +105,24 @@ Building these docs
    just docs         # one-off build into docs/_build/html
    just docs-live    # live-reloading server on http://127.0.0.1:8000
 
-The build treats warnings as errors, so a broken cross-reference fails the build. The
-documentation is published to GitHub Pages by ``.github/workflows/docs.yml`` when a
-version tag is pushed:
+The build treats warnings as errors, so a broken cross-reference fails the build. CI
+builds the docs on every push, and ``.github/workflows/docs.yml`` publishes them to
+GitHub Pages when a version tag is pushed:
 
 .. code-block:: bash
 
-   git tag v0.1.1
-   git push origin v0.1.1
+   git tag v0.1.0
+   git push origin v0.1.0
 
 Enable it once under *Settings -> Pages -> Source: GitHub Actions*, and under
 *Settings -> Environments -> github-pages* allow deployments from ``v*`` tags.
-Run ``just docs`` locally before tagging, since pushes to branches do not build the
-docs.
 
 .. _releasing:
 
 Releasing
 ---------
 
-The version lives only in ``pyproject.toml``. ``geoapp.__version__`` and the docs
+The version lives only in ``pyproject.toml``. ``fracflow.__version__`` and the docs
 title read it from the installed package, so there is nothing else to edit:
 
 .. code-block:: bash
@@ -133,8 +133,8 @@ title read it from the installed package, so there is nothing else to edit:
    git tag v0.2.0
    git push origin main v0.2.0
 
-The tag name is the version with a ``v`` prefix, and it triggers the docs
-deployment described above.
+The tag name is the version with a ``v`` prefix, and it triggers the docs deployment
+described above.
 
 To document a new module, add a ``docs/reference/<module>.rst`` page and list it in
 ``docs/reference/index.rst``.

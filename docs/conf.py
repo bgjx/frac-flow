@@ -1,4 +1,4 @@
-"""Sphinx configuration for computational-geophysics-template.
+"""Sphinx configuration for FracFlow.
 
 Build with ``just docs`` (or ``uv run sphinx-build -W --keep-going -b html docs docs/_build/html``).
 """
@@ -10,11 +10,11 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from geoapp import __version__
+from fracflow import __version__
 
 # -- Project information ----------------------------------------------------
 
-project = "computational-geophysics-template"
+project = "FracFlow"
 author = "Arham Zakki Edelo"
 copyright = f"{date.today().year}, {author}"  # noqa: A001
 release = __version__
@@ -39,9 +39,12 @@ default_role = "py:obj"
 nitpicky = True
 # sqlalchemy.Engine is the public alias; the inventory only lists sqlalchemy.engine.Engine.
 nitpick_ignore = [("py:class", "sqlalchemy.Engine")]
-# numpy documents DTypeLike as py:data, which py:class cross-references cannot match.
+# numpy documents its typing aliases as py:data, which py:class cross-references cannot match.
 nitpick_ignore_regex = [
-    (r"py:class", r"(numpy\.typing\.)?DTypeLike"),
+    (r"py:class", r"(numpy\.typing\.)?(DTypeLike|ArrayLike|NDArray)"),
+    # Signatures keep the ``np.`` alias of string annotations (``from __future__ import
+    # annotations``); Sphinx cannot link them inside unions, but they render readably.
+    (r"py:class", r"np\..+"),
 ]
 
 # -- Autodoc / autosummary / napoleon ---------------------------------------
@@ -62,6 +65,8 @@ napoleon_preprocess_types = True
 autodoc_type_aliases = {
     "np.ndarray": "numpy.ndarray",
     "DTypeLike": "numpy.typing.DTypeLike",
+    "ArrayLike": "numpy.typing.ArrayLike",
+    "NDArray": "numpy.typing.NDArray",
 }
 
 # Optional extras that may be missing when the docs are built.
@@ -69,12 +74,12 @@ autodoc_mock_imports = [
     "sqlalchemy",
     "geoalchemy2",
     "psycopg",
-    "obspy",
-    "segyio",
-    "rasterio",
-    "rioxarray",
+    "h5netcdf",
+    "pyproj",
+    "shapely",
+    "geopandas",
     "plotly",
-    "cartopy",
+    "ipywidgets",
 ]
 
 # -- Cross-references to other projects -------------------------------------
@@ -122,7 +127,7 @@ html_theme = "furo"
 html_title = f"{project} {release}"
 html_static_path = ["_static"]
 html_theme_options = {
-    "source_repository": "https://github.com/bgjx/computational-geophysics-template",
+    "source_repository": "https://github.com/bgjx/frac-flow",
     "source_branch": "main",
     "source_directory": "docs/",
 }

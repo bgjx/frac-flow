@@ -1,7 +1,7 @@
-geoapp.visualization
-====================
+fracflow.visualization
+======================
 
-Planned scope: sections, maps, spectra and diagnostics. Interactive and map
-plots rely on the optional ``viz`` extra.
+Planned for Phase 1 to 6: static and interactive plots. Interactive figures rely on the
+optional ``viz`` extra.
 
-.. automodule:: geoapp.visualization
+.. automodule:: fracflow.visualization

@@ -1,7 +1,8 @@
-geoapp.io
-=========
+fracflow.io
+===========
 
-Planned scope: SEG-Y, miniSEED, GeoTIFF and CSV readers and writers. Format
-support relies on the optional ``seismic`` and ``raster`` extras.
+Planned for Phase 1 to 5: catalog, configuration and result I/O with provenance.
+NetCDF storage relies on the optional ``io`` extra, and coordinate transforms of real
+catalogs on the ``geo`` extra.
 
-.. automodule:: geoapp.io
+.. automodule:: fracflow.io
