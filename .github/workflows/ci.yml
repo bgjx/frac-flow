@@ -10,13 +10,82 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint:
+    name: Lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # all extras so that mypy can resolve the optional imports (db, geo, io, viz)
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Run Ruff
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+
+      - name: Run mypy
+        run: uv run mypy
+
   test:
+    name: Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --extra io --extra geo
+
+      # unit, integration, numerical verification and regression tests, plus doctests
+      - name: Run tests
+        run: uv run pytest -m "not db"
+
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group docs
+
+      - name: Build docs (warnings are errors)
+        run: uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+
+  db:
+    name: Database tests (PostGIS)
+    runs-on: ubuntu-latest
     services:
       postgis:
         image: postgis/postgis:17-3.5
@@ -31,10 +100,8 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
     env:
       DATABASE_URL: postgresql+psycopg://geo:geo@localhost:5432/geodb
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,16 +109,11 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.12"
           enable-cache: true
 
       - name: Install dependencies
         run: uv sync --extra db
 
-      - name: Run Ruff
-        run: |
-          uv run ruff check
-          uv run ruff format --check
-
-      - name: Run tests
-        run: uv run pytest
+      - name: Run database tests
+        run: uv run pytest -m db --no-cov
