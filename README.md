@@ -68,7 +68,7 @@ The core installs only NumPy, SciPy, pandas, xarray, Matplotlib and pydantic. In
 | `io` | h5netcdf (NetCDF result storage) |
 | `geo` | pyproj, Shapely, GeoPandas (coordinate transforms of real catalogs) |
 | `viz` | Plotly (interactive figures) |
-| `notebook` | ipywidgets, Plotly (Phase 6 notebooks) |
+| `notebook` | ipywidgets, Plotly (Phase 7 notebooks) |
 | `db` | SQLAlchemy, GeoAlchemy2, psycopg (optional PostGIS) |
 
 --------------
@@ -133,8 +133,10 @@ Development proceeds phase by phase, each ending with a report and explicit appr
 | 3 | Fracture-influenced flow (Oda-type upscaling) | planned |
 | 4 | Wells and engineering analysis | planned |
 | 5 | Ensemble modelling and uncertainty quantification | planned |
-| 6 | Interactive Jupyter application | planned |
-| 7 | Documentation and release | planned |
+| 6 | Machine-learning surrogate, benchmarked against held-out simulator runs | planned |
+| 7 | Interactive Jupyter application | planned |
+| 8 | Documentation and release (`v1.0.0`) | planned |
+| 9 | Optional research extensions (inverse estimation, microseismic ML) | optional |
 
 --------------
 ### Documentation

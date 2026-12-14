@@ -7,7 +7,7 @@ What it is
 FracFlow investigates how uncertainty in fracture-network geometry and hydraulic
 properties controls pressure propagation, injectivity and production in a fractured
 reservoir. It is a reusable Python library, not a notebook demonstration: Jupyter
-notebooks (Phase 6) only orchestrate the library.
+notebooks (Phase 7) only orchestrate the library.
 
 .. note::
 
@@ -80,7 +80,7 @@ The core installs only NumPy, SciPy, pandas, xarray, Matplotlib and pydantic
    * - ``viz``
      - Plotly, for interactive figures
    * - ``notebook``
-     - ipywidgets and Plotly, for the Phase 6 notebooks
+     - ipywidgets and Plotly, for the Phase 7 notebooks
    * - ``db``
      - SQLAlchemy, GeoAlchemy2, psycopg, for the optional PostGIS database
 

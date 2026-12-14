@@ -6,6 +6,17 @@ All notable changes are listed here, newest first. The project follows
 `Keep a Changelog <https://keepachangelog.com>`_. Versions below 1.0.0 are
 pre-release: one minor version per completed roadmap phase.
 
+Unreleased
+----------
+
+Changed
+^^^^^^^
+
+* Design documentation, specification v1.2: a machine-learning surrogate phase is added
+  (new Phase 6, Section 17), the Jupyter application and the release move to Phases 7
+  and 8, and optional research extensions (inverse estimation, microseismic ML) become
+  Phase 9 (D-033 to D-037). No code changes.
+
 v0.1.0
 ------
 

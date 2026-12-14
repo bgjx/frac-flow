@@ -44,6 +44,11 @@ orchestrator owns this file; specialists propose entries in their design notes.
 | D-030 | Gaussian random fields for matrix heterogeneity | Accepted | Geo + DS |
 | D-031 | Agent team and phase gates | Accepted | Orchestrator |
 | D-032 | Phase 0 tooling details | Accepted | SE |
+| D-033 | ML surrogate as a leaf layer and new Phase 6 | Accepted | Orchestrator + DS |
+| D-034 | Surrogate models, baselines and Gaussian process first | Accepted | DS |
+| D-035 | Leakage-safe splits grouped by realisation | Accepted | DS |
+| D-036 | Surrogate artefacts, model card and speed benchmark | Accepted | DS + SE |
+| D-037 | Inverse and microseismic ML are optional post-1.0 work | Accepted | DS + Geo |
 
 ---
 
@@ -256,13 +261,14 @@ and large-file checks. It is optional; `just check` and CI remain the source of 
 - **Core**: numpy, scipy, pandas, xarray, pydantic, matplotlib.
 - **Extras** (as shipped): `io` (h5netcdf), `geo` (pyproj, shapely, geopandas, for real
   catalogs), `viz` (plotly), `notebook` (ipywidgets, plotly), `db` (template). Further
-  extras are added with their phase: `sensitivity` (SALib) and `ml` (scikit-learn).
+  extras are added with their phase: `sensitivity` (SALib) and `ml` (scikit-learn, Phase 6,
+  D-033).
 - **Dropped**: `seismic` (ObsPy can return later for QuakeML import), `raster`, the
   `cartopy` part of `viz`, and the core dependencies `pyproj`, `shapely`, `geopandas`
   and `tqdm`.
 - **Dev group**: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, scipy-stubs,
   pre-commit, jupyterlab, ipykernel and the docs group. `nbmake` is added with the
-  notebooks in Phase 6.
+  notebooks in Phase 7.
 
 ## D-030 Gaussian random fields for matrix heterogeneity
 
@@ -296,3 +302,54 @@ Choices made while delivering Phase 0, none of which change the scientific desig
 - **Sphinx**: unlinkable `np.*` annotation strings are exempted from nitpicky mode,
   because Sphinx cannot link them inside unions. Signatures still render readably.
 - **Template scripts removed**: `scripts/init_project.py` and the `init-project` recipe.
+
+## D-033 ML surrogate as a leaf layer and new Phase 6
+
+*Accepted (specification v1.2).* The original brief omitted machine learning; the
+addendum adds a simulation-driven surrogate as a first-release deliverable. Reasons for
+the placement:
+
+- It needs a verified solver and reproducible ensembles, so it cannot precede Phase 5.
+- It must precede the notebooks and the release, so notebook 08 and the model card
+  ship in `v1.0.0`.
+
+Consequences: the roadmap becomes Phase 6 ML surrogate, Phase 7 Jupyter application,
+Phase 8 documentation and release (`1.0.0`), and an optional Phase 9 for research
+extensions. `fracflow.ml` joins `io` and `visualization` as a leaf layer (D-025): it may
+import `ensemble`, `analysis` and `io`, and nothing below it imports it, so the physics
+runs without scikit-learn. Its section number is 17 so earlier references stay valid.
+The addendum's own package tree, milestone numbering and Pydantic remarks are not
+adopted, because the specification already fixes them (D-015, D-025).
+
+## D-034 Surrogate models, baselines and Gaussian process first
+
+Targets are scalar and precisely defined, with positive multi-decade quantities modelled
+in log space. Models in order: constant predictor, ridge, random forest, histogram
+gradient boosting, Gaussian process (Matérn, ARD) as the primary small-data model for its
+predictive variance. Only scikit-learn is used (the `ml` extra). XGBoost, PyTorch and any
+deep model require a new decision entry with a measured gap the baselines cannot close.
+Field-valued surrogates are post-1.0.
+
+## D-035 Leakage-safe splits grouped by realisation
+
+All splitting is by realisation id and seeded from the `SeedSequence` lineage (D-014).
+Preprocessing is fitted inside a pipeline on training data only. The test set is used
+once per reported result, and a parameter-space hold-out is evaluated separately. Metrics
+are never reported on data used for model selection. Acceptance criteria per target are
+written down before the test evaluation.
+
+## D-036 Surrogate artefacts, model card and speed benchmark
+
+Artefacts live in `models/<surrogate_id>/` with a unit-tagged feature/target schema,
+split ids, source ensemble id and manifest hash, package versions, evaluation report and
+a model card. Speed claims report ensemble-generation, training and inference cost and a
+break-even query count on a stated machine. Because 2-D runs are cheap, a surrogate is
+declared useful only for a named repeated-query use case; otherwise the report states
+that it is not justified.
+
+## D-037 Inverse and microseismic ML are optional post-1.0 work
+
+Inverse parameter estimation (twin experiments, regularised optimisation, then ES-MDA
+or MCMC) and clustering of synthetic microseismic events are Phase 9 extensions. Each
+needs its own approval and design note, reports non-uniqueness and identifiability, and
+is evaluated against known synthetic truth. They never gate `v1.0.0`.

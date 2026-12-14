@@ -46,7 +46,7 @@ classifiers = [
 io = ["h5netcdf"]                      # NetCDF result storage
 geo = ["pyproj", "shapely", "geopandas"]  # real catalogs, CRS transforms
 viz = ["plotly"]                       # interactive figures
-notebook = ["ipywidgets", "plotly"]    # notebook widgets (Phase 6)
+notebook = ["ipywidgets", "plotly"]    # notebook widgets (Phase 7)
 db = ["sqlalchemy", "geoalchemy2", "psycopg[binary]"]  # optional PostGIS (D-020)
 
 [dependency-groups]

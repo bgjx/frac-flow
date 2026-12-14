@@ -1,4 +1,4 @@
-# FracFlow specification (v1.1)
+# FracFlow specification (v1.2)
 
 **Microseismic-constrained fracture reservoir ensemble modelling**
 
@@ -15,6 +15,9 @@ This is the refined version of the original project brief. Every change to the b
 is recorded with its rationale in the {doc}`decisions` log and referenced inline as
 `D-xxx`. When this document and the code disagree, the code is wrong or this document
 must be updated through a new decision.
+
+Version 1.2 adds the machine-learning surrogate workflow (Section 17, Phase 6) after the
+ML addendum to the design brief; see D-033 to D-037.
 
 ---
 
@@ -60,6 +63,9 @@ Secondary:
 4. How much do alternative geological realisations contribute to forecast uncertainty?
 5. Can microseismic spatial distributions act as soft constraints on fracture-network
    realisations, and how much does the constraint strength change the forecast? (D-017)
+6. How accurately, and within what applicability domain, can a machine-learning
+   surrogate reproduce the verified simulator on held-out realisations, and is it fast
+   enough to pay back its training cost for repeated-query workflows? (D-033)
 
 ### 1.4 Target users
 
@@ -81,6 +87,8 @@ scientific software developers and researchers working on fractured porous media
 7. Uncertainty quantification of pressure and well performance.
 8. Interactive Jupyter workflows on top of the library.
 9. Software engineering practices suitable for a maintainable scientific application.
+10. A leakage-safe, benchmarked machine-learning surrogate of the verified simulator
+    with an explicit applicability domain (Section 17, D-033).
 
 ### 2.2 Secondary objectives
 
@@ -90,7 +98,8 @@ figures, and an architecture ready for 3-D and multiphase extensions.
 
 ### 2.3 Non-goals for the first release
 
-A commercial-grade simulator, black-oil PVT, multiphase or compositional flow, thermal
+A commercial-grade simulator, an unconstrained ML model that replaces the physics
+solver, deep learning without a demonstrated benefit over simpler models, black-oil PVT, multiphase or compositional flow, thermal
 simulation, reactive transport, geomechanical coupling, a fully resolved DFN flow
 solver, production-grade history matching and commercial simulator compatibility.
 
@@ -293,6 +302,8 @@ src/fracflow/
 │                        # statistics.py
 ├── analysis/            # pressure.py, injectivity.py, production.py, sensitivity.py,
 │                        # connectivity.py
+├── ml/                  # dataset.py, features.py, splits.py, models.py, training.py,
+│                        # evaluation.py, domain.py, artifacts.py (Phase 6, D-033)
 ├── visualization/       # reservoir.py, fractures.py, pressure.py, ensemble.py
 └── io/                  # catalog.py, configuration.py, results.py, provenance.py
 
@@ -302,10 +313,11 @@ tests/
 docs/                    # Sphinx (Furo, MyST); see D-022
 ├── design/              # this specification, decision log, scientific design notes
 ├── theory/              # governing equations, discretisation, verification report
-├── tutorials/           # rendered notebooks (Phase 6)
+├── tutorials/           # rendered notebooks (Phase 7)
 └── reference/           # API pages, one per sub-package (template convention)
 
-notebooks/               # 01_…07_ (Phase 6), orchestration only
+notebooks/               # 01_…08_ (Phase 7), orchestration only
+models/                  # trained surrogate artefacts and model cards (D-036)
 configs/                 # JSON experiment configurations
 benchmarks/              # performance scripts (not part of the test suite)
 ```
@@ -323,8 +335,12 @@ geology, fluids, wells
         ↓
 analysis, ensemble
         ↓
-io, visualization   (leaf layers; nothing in the core imports them)
+io, visualization, ml   (leaf layers; nothing in the core imports them)
 ```
+
+`ml` is a leaf layer (D-033). It consumes `ensemble`, `analysis` and `io`, and the
+solver, ensemble and analysis code never import it, so the physics works without
+scikit-learn installed.
 
 ---
 
@@ -474,7 +490,8 @@ of injectivity, cumulative production and breakthrough-related pressure metrics.
 
 First release: scatter plots, Spearman rank correlation, partial rank correlation
 (PRCC). Later: Morris screening, Sobol indices (with the required Saltelli design, as an
-optional `SALib` extra), distance-based GSA, and surrogate-based indices.
+optional `SALib` extra), distance-based GSA, and surrogate-based indices (these need the
+Phase 6 surrogate, Section 17).
 
 ---
 
@@ -492,7 +509,7 @@ optional `SALib` extra), distance-based GSA, and surrogate-based indices.
 
 ---
 
-## 9. Jupyter application (Phase 6)
+## 9. Jupyter application (Phase 7)
 
 JupyterLab, ipywidgets, Plotly, Matplotlib, pandas, xarray. Notebooks only import
 `fracflow`; executed top to bottom in CI.
@@ -506,6 +523,7 @@ JupyterLab, ipywidgets, Plotly, Matplotlib, pandas, xarray. Notebooks only impor
 | 05 Ensemble generation | distributions, sampling design, realisations, execution |
 | 06 Uncertainty analysis | percentile envelopes (convention stated), sensitivity |
 | 07 Microseismic constraints | catalog QC, density, corridors, β-constrained realisations vs unconstrained |
+| 08 Surrogate modelling | dataset from an ensemble, baselines vs models, held-out evaluation, speed benchmark, applicability domain (Section 17) |
 
 All inferred features are visually distinct from observations (different layers,
 legends and labels).
@@ -523,6 +541,10 @@ legends and labels).
 - **Provenance** on every result: package version, git commit when available, SHA-256
   of the canonical configuration JSON, seed entropy and spawn key, UTC ISO-8601
   timestamp, NumPy/SciPy versions, solver settings, realisation id.
+- **Surrogate artefacts** (Phase 6, D-036): `models/<surrogate_id>/` holds the fitted
+  pipeline, a JSON feature/target schema with units, the training, validation and test
+  realisation ids, the source ensemble id and manifest hash, package versions, the
+  evaluation report and a model card. Checkpoints are git-ignored.
 - **Database**: the template's PostGIS stack stays optional and dormant until
   database-backed simulation management is needed (D-020).
 
@@ -541,7 +563,7 @@ Inherited from the computational-geophysics template and extended:
 - Sphinx (Furo, MyST, autodoc, intersphinx, nitpicky, `-W`); math via MyST `{math}`.
 - `.pre-commit-config.yaml` mirrors `just check` (optional convenience; D-028).
 - CI: lint, format, mypy, unit/integration/numerical tests on 3.11–3.13, docs build on
-  every PR (D-022); notebooks executed in CI from Phase 6.
+  every PR (D-022); notebooks executed in CI from Phase 7.
 - Releases: `just bump`, release notes in `docs/release.rst`, `v*` tags publish docs.
 
 ---
@@ -601,15 +623,38 @@ NetCDF ensemble storage.
 *Accept*: reproducible sampling; every output traceable to inputs and seeds; failed
 realisations handled; percentile functions tested against known distributions.
 
-### Phase 6: Interactive Jupyter application
+### Phase 6: Machine-learning surrogate
 
-Seven notebooks, widgets, Plotly figures, pressure animation, ensemble dashboards,
-microseismic workflow (D-017), notebooks executed in CI, tutorials rendered in the docs.
+Needs a verified solver (Phases 2 to 4) and reproducible ensembles (Phase 5), and sits
+before the notebooks so they can demonstrate it. Full design in Section 17 (D-033 to
+D-037): `ml` leaf sub-package and `ml` extra, `SurrogateDataset` from an ensemble,
+realisation-grouped splits, baselines (constant, ridge, random forest, gradient boosting,
+Gaussian process), tuning on the training set only, held-out evaluation, calibrated
+prediction intervals, applicability-domain flags, solver-versus-surrogate speed
+benchmark with break-even analysis, artefact persistence with a model card, and
+surrogate-based sensitivity as a cross-check of the Phase 5 results.
+*Accept*: a dataset-size study is reported; every reported metric is computed on
+untouched held-out realisations; the best model beats the baselines with stated
+uncertainty; interval coverage and out-of-domain behaviour are tested; the speed claim
+includes training cost and is measured, not asserted; a surrogate is declared useful only
+for a named use case, or the report says it is not justified.
 
-### Phase 7: Documentation and release
+### Phase 7: Interactive Jupyter application
 
-Complete API and theory docs, verification report, installation guide, tutorial gallery,
-example datasets, `v1.0.0` release.
+Eight notebooks (the eighth is the surrogate), widgets, Plotly figures, pressure
+animation, ensemble dashboards, microseismic workflow (D-017), notebooks executed in CI,
+tutorials rendered in the docs.
+
+### Phase 8: Documentation and release
+
+Complete API and theory docs, verification report, surrogate model card and evaluation
+report, installation guide, tutorial gallery, example datasets, `v1.0.0` release.
+
+### Phase 9 (optional, after v1.0.0): research extensions
+
+Each extension needs its own approval and decision entry: inverse parameter estimation on
+synthetic pressure data (Section 17.9), synthetic microseismic clustering experiments
+(Section 17.10), neural-network or field surrogates (Section 17.8).
 
 ---
 
@@ -626,6 +671,9 @@ slightly compressible water.
   uncertain.
 - **D, ensemble forecast**: percentile envelopes, injectivity and production
   distributions, sensitivity, and the effect of microseismic constraint strength β.
+- **E, surrogate** (Phase 6): a surrogate trained on scenario C/D ensemble outputs
+  (for example injectivity and pressure at an observation cell) and benchmarked against
+  the simulator on held-out realisations, with its applicability domain stated.
 
 All parameters are synthetic and must be labelled so; no result represents a real field.
 
@@ -639,7 +687,9 @@ approximations, (3) synthetic geological assumptions, (4) user-provided observat
 discrete flow; microseismicity does not establish fracture geometry; single-phase
 diffusion does not represent multiphase production; simplified wells miss near-wellbore
 physics; synthetic forecasts are not validated field forecasts; ensemble uncertainty is
-conditional on the chosen assumptions. Synthetic results are never presented as
+conditional on the chosen assumptions; a surrogate is an approximation of the
+simulator, valid only inside its training domain, and inherits every simulator
+limitation. Synthetic results are never presented as
 measurements, and benchmark results are never fabricated.
 
 ---
@@ -649,8 +699,8 @@ measurements, and benchmark results are never fabricated.
 EDFM / explicit DFN, matrix-fracture transfer, full-tensor MPFA, two-phase flow,
 thermal transport and heat extraction, poroelastic coupling, adaptive time stepping,
 iterative solvers with AMG, 3-D grids, Sobol and distance-based GSA, ES-MDA history
-matching, Bayesian calibration, surrogate models (GP, PCA-GP, neural operators),
-geophysical forward models linking the fracture model to observables (fracture-induced
+matching, Bayesian calibration, field surrogates (PCA-GP, neural operators; scalar
+surrogates are Phase 6), geophysical forward models linking the fracture model to observables (fracture-induced
 seismic anisotropy, streaming potential, resistivity), REST API and database-backed run
 management.
 
@@ -660,8 +710,154 @@ management.
 
 A user can construct a synthetic reservoir, generate a fracture network, configure wells,
 run a verified transient simulation, visualise pressure interactively, generate MC/LHS
-ensembles, compute percentile forecasts with the documented convention, reproduce any
-run from its saved configuration, read the theory and verification documentation, and
-execute every notebook from a fresh environment.
+ensembles, compute percentile forecasts with the documented convention, train and
+evaluate a surrogate against held-out simulator runs with a stated applicability domain,
+reproduce any run from its saved configuration, read the theory and verification
+documentation, and execute every notebook from a fresh environment.
+
+The portfolio story is not "AI predicts reservoirs". It is: a verified numerical model
+generates controlled fractured-reservoir experiments, uncertainty analysis characterises
+the response, and a carefully evaluated surrogate accelerates repeated predictions inside
+a documented applicability domain.
 
 Correctness, reproducibility and architecture take priority over feature count.
+
+---
+
+## 17. Machine-learning surrogates (Phase 6)
+
+Added in v1.2 (D-033 to D-037). Sections are numbered 17.x so earlier section numbers
+stay stable.
+
+### 17.1 Role and boundaries
+
+ML is a distinct leaf layer (`fracflow.ml`, `ml` extra) that consumes verified ensemble
+output. It is never a dependency of the solver, geology, wells, ensemble or analysis code,
+and it never replaces the solver as the source of truth: **the simulator generates every
+training label**. The solver must have passed its verification suite (Section 6.4) and
+the ensemble must be reproducible (Phase 5) before any dataset is built.
+
+A surrogate approximates a mapping {math}`\hat y = f_\theta(\mathbf{x})` from sampled
+inputs {math}`\mathbf{x}` (geological, fracture and operating parameters, Section 7.1) to
+a clearly defined simulator output {math}`y`. FracFlow runs are cheap in 2-D, so the
+surrogate is justified only by repeated-query workloads (Section 17.7), never by
+default.
+
+### 17.2 Targets
+
+Scalar targets first, each with a precise definition and units: pressure at a named
+observation cell and time, maximum pressure change, injectivity index (with its explicit
+{math}`p_{ref}`, D-012), time to a threshold pressure response, cumulative volume under
+the Q > 0 injection convention (D-011), and an injector-producer connectivity metric.
+Positive, multi-decade targets (injectivity) are modelled in log space. Full pressure
+fields are a Phase 9 extension (Section 17.8).
+
+### 17.3 Dataset
+
+One row per realisation, built by `SurrogateDataset.from_ensemble`:
+
+- **Features**: sampled parameters in their sampling space (log10 k, log aperture, and so
+  on), fracture-network summary statistics (P21, mean length, connectivity), and
+  operating controls. Features are physical, unit-tagged and documented.
+- **Targets**: the quantities above, with failed realisations excluded and counted.
+- **Provenance**: ensemble id and manifest hash, seed lineage, package version, solver
+  settings, split assignment.
+
+A long-format row (realisation, observation time) is allowed for time-dependent targets,
+but the realisation remains the unit of splitting.
+
+### 17.4 Splits and leakage control
+
+- Split by realisation id before fitting any scaler, selector or model; the splitter is
+  seeded from the `SeedSequence` lineage (D-014).
+- Three partitions: training, validation (or cross-validation folds on the training set)
+  for model selection, and a **final test set touched once** per reported result.
+- `GroupKFold` over realisations for any long-format data.
+- An additional parameter-space hold-out (for example the top decile of fracture
+  intensity or the lowest matrix-permeability corner) tests interpolation versus
+  extrapolation separately from the random test set.
+- Preprocessing lives inside a pipeline fitted on training data only.
+
+### 17.5 Models
+
+Simple, interpretable baselines first, and every added model must beat them on held-out
+data:
+
+1. Constant (training mean) predictor, the sanity floor.
+2. Ridge regression, optionally with quadratic features.
+3. Random forest.
+4. Histogram gradient boosting.
+5. **Gaussian process** (Matérn, ARD, scaled inputs) as the primary small-data model,
+   because it gives a predictive variance. A candidate for the headline surrogate at
+   {math}`10^2` to {math}`10^3` runs.
+
+Neural networks and PyTorch are not part of Phase 6. They need their own decision entry
+with a demonstrated gap that the above cannot close (Section 17.8).
+
+### 17.6 Evaluation and acceptance
+
+Per target, on held-out realisations:
+
+- MAE, RMSE (physical units, or log units for log targets), predictive {math}`R^2` (with
+  its limits stated), maximum error and relative error where the target magnitude makes
+  it meaningful.
+- Residual distributions and parity plots; error binned by parameter range and by
+  geological regime (for example connected versus disconnected networks), so a good mean
+  error cannot hide failures in high-impact cases.
+- A dataset-size (learning-curve) study, and seed-to-seed variability of the metrics.
+- **Calibration**: empirical coverage of nominal 90 % intervals (Gaussian-process
+  variance or conformal/quantile intervals for tree models) must be close to 90 %.
+- Physical checks: monotonic responses preserved where physics demands it, predictions
+  within physical bounds.
+- Comparison of surrogate error with ensemble Monte Carlo error: if the surrogate error
+  dominates, surrogate-based UQ is not trustworthy.
+- **Applicability domain**: queries outside the training bounds or with high predictive
+  uncertainty are flagged, and the flag is part of the public prediction API.
+
+There is no universal accuracy threshold. Acceptance criteria are set per target from the
+output scale and the decision it supports, written down **before** the test set is
+evaluated. A surrogate is declared useful only if it beats the baselines, has stable
+error across regimes, is calibrated, flags out-of-domain input, and gives a measured
+speed advantage for a named use case. If it does not, the report says so; a negative
+result is an acceptable deliverable.
+
+### 17.7 Speed claim
+
+Report the cost fairly: ensemble generation time, training and tuning time, inference
+time per query (single and batched), solver time per run on the same hardware, and the
+**break-even number of queries**. Targeted use cases: surrogate-based Sobol or
+distance-based sensitivity needing {math}`\gtrsim 10^4` evaluations, probabilistic
+forecasting with many samples, and an interactive notebook emulator. Results are
+benchmarks on a stated machine, never universal speedups.
+
+### 17.8 Later extensions (Phase 9, each needs a decision entry)
+
+PCA/POD plus Gaussian process for pressure fields; U-Net, Fourier neural operator or
+graph networks for heterogeneous fields or fracture graphs (`dl` extra, only if a
+measured gap justifies it); active learning to add simulator runs where surrogate error
+is high; physics-informed approaches only with a concrete advantage over the
+finite-volume solver.
+
+### 17.9 Inverse parameter estimation (optional, Phase 9)
+
+After the surrogate is accepted, estimate uncertain parameters from **synthetic** pressure
+observations, first by bounded, regularised optimisation against the simulator or
+surrogate, then by Bayesian methods (ES-MDA, MCMC) if uncertainty is represented
+correctly. Use twin experiments with known truth and report posterior uncertainty and
+identifiability. The problem is non-unique: different fracture networks and property
+combinations produce similar pressure responses, and a single point estimate is never
+presented as uniquely correct.
+
+### 17.10 Microseismic ML (optional, Phase 9)
+
+Clustering or classification of synthetic event clouds (D-017) is a separate experiment,
+evaluated against known synthetic labels. It must not imply that real fracture networks
+are recovered without independent validation, and microseismic events are never treated
+as fracture surfaces.
+
+### 17.11 Reproducibility
+
+Seeded splits and training, pinned library versions, the pipeline saved with the model,
+and the artefact layout of Section 10 (D-036), including a model card: purpose, training
+data provenance, inputs and outputs with units, held-out metrics, calibration, applicability
+domain and known failure modes.
