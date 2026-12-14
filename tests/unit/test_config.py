@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from geoapp.config import PATHS, PROJECT_ROOT, database_url
+from fracflow.config import PATHS, PROJECT_ROOT, database_url
 
 
 def test_project_layout():
@@ -16,10 +16,10 @@ def test_database_url_env_override(monkeypatch):
     assert database_url() == "postgresql+psycopg://u:p@h:1/d"
 
 
-@pytest.mark.integration
+@pytest.mark.db
 def test_postgis_available():
     sqlalchemy = pytest.importorskip("sqlalchemy")
-    db = pytest.importorskip("geoapp.db")
+    db = pytest.importorskip("fracflow.db")
 
     if "DATABASE_URL" not in os.environ:
         pytest.skip("DATABASE_URL not set")
